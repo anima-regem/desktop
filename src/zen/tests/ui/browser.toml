@@ -19,6 +19,8 @@ support-files = [
 
 ["browser_pinned_extension_reload.js"]
 
+["browser_sidebar_notification.js"]
+
 ["browser_sidebar_splitter.js"]
 
 ["browser_tab_loading_indicator.js"]

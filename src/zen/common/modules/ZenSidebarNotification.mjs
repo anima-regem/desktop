@@ -7,6 +7,10 @@ import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 
 const lazy = {};
 
+// Every progress bar change redraws the window, so it moves in steps
+// instead of on every frame.
+const PROGRESS_STEP_MS = 250;
+
 ChromeUtils.defineLazyGetter(lazy, "siblingElement", () => {
   // All our notifications should be attached after the media controls toolbar
   return document.getElementById("zen-media-controls-toolbar");
@@ -67,9 +71,14 @@ class ZenSidebarNotification extends MozLitElement {
     if (!bar || this.#autoHideAnimation) {
       return;
     }
+    const steps = Math.ceil(this.autoHideMs / PROGRESS_STEP_MS);
     this.#autoHideAnimation = bar.animate(
       { transform: ["scaleX(1)", "scaleX(0)"] },
-      { duration: this.autoHideMs, easing: "linear", fill: "forwards" }
+      {
+        duration: this.autoHideMs,
+        easing: `steps(${steps})`,
+        fill: "forwards",
+      }
     );
     this.#autoHideAnimation.finished.then(
       () => this.remove(),

@@ -4,15 +4,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-@keyframes zen-text-gradient {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 100% 50%;
-  }
-}
-
 :host {
   background: var(--zen-sidebar-notification-bg);
   display: flex;
@@ -114,12 +105,10 @@
       --special-color: color-mix(in srgb, var(--zen-primary-color), currentColor 50%);
       --specia-color-2: color-mix(in srgb, var(--zen-primary-color), currentColor 90%);
       background: linear-gradient(135deg, var(--specia-color-2), var(--special-color), var(--specia-color-2), var(--special-color));
-      background-size: 400%;
       filter: saturate(3);
       background-clip: text;
       /* Still works on firefox */
       -webkit-text-fill-color: transparent;
-      animation: zen-text-gradient 2s linear infinite;
     }
 
     &:hover {
