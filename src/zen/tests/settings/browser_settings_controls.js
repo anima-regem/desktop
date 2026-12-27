@@ -160,6 +160,25 @@ add_task(async function test_menulists() {
   await SpecialPowers.popPrefEnv();
 });
 
+add_task(async function test_unload_background_tabs() {
+  const pref = "zen.tabs.unload-after-minutes";
+  const win = await openSettingsWindow(() => ZenSettings.open("tabs"));
+  const list = win.document.querySelector(`menulist[data-pref="${pref}"]`);
+  is(list.value, "30", "Background tabs are unloaded after 30 minutes");
+  for (const value of ["0", "120"]) {
+    list.value = value;
+    list.doCommand();
+    is(
+      Services.prefs.getIntPref(pref),
+      Number(value),
+      `Choosing "${list.label}" writes the pref`
+    );
+  }
+  Services.prefs.clearUserPref(pref);
+  is(list.value, "30", "The list follows changes made elsewhere");
+  await BrowserTestUtils.closeWindow(win);
+});
+
 add_task(async function test_performance_settings() {
   const recommendedPref =
     "browser.preferences.defaultPerformanceSettings.enabled";

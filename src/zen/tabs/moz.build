@@ -2,6 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+FINAL_TARGET_FILES.actors += [
+    "actors/ZenTabUnloadChild.sys.mjs",
+    "actors/ZenTabUnloadParent.sys.mjs",
+]
+
 EXTRA_JS_MODULES.zen += [
+    "ZenIdleTabUnloader.sys.mjs",
     "ZenTabRenamer.mjs",
 ]

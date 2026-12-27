@@ -87,6 +87,26 @@ zen-settings-window-tabs-app-links-next-to-active = Open links from apps next to
 zen-settings-window-tabs-recently-used-on-close = Go to the most recently used tab when closing a tab
 zen-settings-window-tabs-close-on-back = Close a tab when going back with no history
 zen-settings-window-tabs-warn-on-close = Ask before closing multiple tabs
+zen-settings-window-tabs-unload = Unload background tabs you haven’t used for
+zen-settings-window-tabs-unload-description = Frees up memory. An unloaded tab reloads when you go back to it. Tabs playing audio, in a call or holding unsaved form input stay loaded.
+zen-settings-window-tabs-unload-never =
+    .label = Never
+# Variables:
+#   $count (Number) - How many minutes a tab goes unused before it is unloaded.
+zen-settings-window-tabs-unload-minutes =
+    .label =
+        { $count ->
+            [one] { $count } minute
+           *[other] { $count } minutes
+        }
+# Variables:
+#   $count (Number) - How many hours a tab goes unused before it is unloaded.
+zen-settings-window-tabs-unload-hours =
+    .label =
+        { $count ->
+            [one] { $count } hour
+           *[other] { $count } hours
+        }
 zen-settings-window-tabs-warn-on-quit =
     { PLATFORM() ->
         [macos] Warn before quitting with ⌘Q
