@@ -30,6 +30,24 @@
                 <html:span class="zen-settings-row-text" data-l10n-id="zen-settings-window-tabs-warn-on-close"/>
                 <html:moz-toggle class="zen-settings-toggle" data-pref="browser.tabs.warnOnClose"/>
               </html:div>
+              <html:div class="zen-settings-row">
+                <html:span class="zen-settings-row-text">
+                  <html:span id="zen-settings-tabs-unload-label" data-l10n-id="zen-settings-window-tabs-unload"/>
+                  <html:span id="zen-settings-tabs-unload-description" class="zen-settings-row-description" data-l10n-id="zen-settings-window-tabs-unload-description"/>
+                </html:span>
+                <menulist data-pref="zen.tabs.unload-after-minutes" aria-labelledby="zen-settings-tabs-unload-label" aria-describedby="zen-settings-tabs-unload-description">
+                  <menupopup>
+                    <menuitem value="0" data-l10n-id="zen-settings-window-tabs-unload-never"/>
+                    <menuitem value="5" data-l10n-id="zen-settings-window-tabs-unload-minutes" data-l10n-args='{"count": 5}'/>
+                    <menuitem value="15" data-l10n-id="zen-settings-window-tabs-unload-minutes" data-l10n-args='{"count": 15}'/>
+                    <menuitem value="30" data-l10n-id="zen-settings-window-tabs-unload-minutes" data-l10n-args='{"count": 30}'/>
+                    <menuitem value="60" data-l10n-id="zen-settings-window-tabs-unload-hours" data-l10n-args='{"count": 1}'/>
+                    <menuitem value="120" data-l10n-id="zen-settings-window-tabs-unload-hours" data-l10n-args='{"count": 2}'/>
+                    <menuitem value="360" data-l10n-id="zen-settings-window-tabs-unload-hours" data-l10n-args='{"count": 6}'/>
+                    <menuitem value="1440" data-l10n-id="zen-settings-window-tabs-unload-hours" data-l10n-args='{"count": 24}'/>
+                  </menupopup>
+                </menulist>
+              </html:div>
             </html:div>
           </html:div>
 

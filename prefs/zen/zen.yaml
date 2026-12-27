@@ -26,6 +26,9 @@
 - name: zen.tabs.dnd-switch-space-delay
   value: 500 # milliseconds
 
+- name: zen.tabs.unload-after-minutes
+  value: 30 # 0 to never unload unused background tabs
+
 - name: zen.ctrlTab.show-pending-tabs
   value: false
 

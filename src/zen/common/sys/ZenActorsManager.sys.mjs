@@ -69,6 +69,22 @@ let JSWINDOWACTORS = {
     messageManagerGroups: ["browsers"],
     safeForUntrustedWebProcess: true,
   },
+  ZenTabUnload: {
+    parent: {
+      esModuleURI: "resource:///actors/ZenTabUnloadParent.sys.mjs",
+    },
+    child: {
+      esModuleURI: "resource:///actors/ZenTabUnloadChild.sys.mjs",
+      events: {
+        input: {
+          capture: true,
+        },
+      },
+    },
+    allFrames: true,
+    messageManagerGroups: ["browsers"],
+    safeForUntrustedWebProcess: true,
+  },
   ZenWindowDrag: {
     parent: {
       esModuleURI: "resource:///actors/ZenWindowDragParent.sys.mjs",
