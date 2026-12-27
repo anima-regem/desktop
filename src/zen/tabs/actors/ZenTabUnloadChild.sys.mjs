@@ -71,7 +71,7 @@ export class ZenTabUnloadChild extends JSWindowActorChild {
    * @returns {boolean} Whether it's a search box, or a volume or seek slider.
    */
   #isDisposable(element) {
-    if (element.localName != "input") {
+    if (element.localName != "input" || CHECKABLE_TYPES.has(element.type)) {
       return false;
     }
     return (

@@ -212,6 +212,21 @@ add_task(async function test_keeps_tab_with_cleared_text() {
   }
 });
 
+add_task(async function test_keeps_tab_with_changed_search_filter() {
+  const tab = await openTab(
+    "<form role=search><input type=checkbox id=field></form>"
+  );
+  await BrowserTestUtils.synthesizeMouseAtCenter(
+    "#field",
+    {},
+    tab.linkedBrowser
+  );
+  await leaveTab(tab);
+  await ZenIdleTabUnloader.unloadIdleTabs();
+  ok(isLoaded(tab), "A changed filter in a search form keeps the tab loaded");
+  BrowserTestUtils.removeTab(tab);
+});
+
 add_task(async function test_keeps_tab_with_custom_editor() {
   const tab = await openTab(`
     <div id=field contenteditable></div>
