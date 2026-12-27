@@ -23,7 +23,7 @@ XPCOMUtils.defineLazyPreferenceGetter(
 
 const MINUTE_MS = 60 * 1000;
 const CHECK_INTERVAL_MS = MINUTE_MS;
-const INPUT_QUERY_TIMEOUT_MS = 5000;
+const PAGE_TIMEOUT_MS = 5000;
 
 /**
  * Unloads background tabs that haven't been used for as long as
@@ -85,35 +85,47 @@ class nsZenIdleTabUnloader {
         this.#lastBusy.set(info.tab, now);
       }
     }
-    for (const info of candidates) {
-      if (!lazy.TabUnloader.isDiscardable(info)) {
-        continue;
-      }
+    const unloadable = new Map(
+      candidates
+        .filter(info => lazy.TabUnloader.isDiscardable(info))
+        .map(info => [info.tab, info.gBrowser])
+    );
+    for (const [tab, gBrowser] of unloadable) {
       try {
-        await this.#maybeUnload(info);
+        await this.#maybeUnload(tab, gBrowser, unloadable);
       } catch (e) {
         console.error("Could not unload an idle tab:", e);
       }
     }
   }
 
-  async #maybeUnload({ tab, gBrowser }) {
-    if (!this.#isIdle(tab)) {
+  async #maybeUnload(tab, gBrowser, unloadable) {
+    const tabs = this.#unloadedTogether(tab);
+    const canUnload = () =>
+      tab.linkedPanel &&
+      tabs.every(t => unloadable.has(t) && this.#isIdle(t) && !t.soundPlaying);
+    if (!canUnload() || !(await this.#prepareToUnload(tabs, gBrowser))) {
       return;
     }
-    // Saves the state the tab is restored from.
-    await gBrowser.prepareDiscardBrowser(tab);
-    if (await this.#hasUnsavedInput(tab.linkedBrowser)) {
-      return;
-    }
-    // The tab may have been used in the meantime.
-    if (
-      this.#isIdle(tab) &&
-      !tab.soundPlaying &&
-      gBrowser.discardBrowser(tab)
-    ) {
+    // The tabs may have been used in the meantime.
+    if (canUnload() && gBrowser.discardBrowser(tab)) {
       tab.updateLastUnloadedByTabUnloader();
     }
+  }
+
+  /**
+   * @param {MozTabbrowserTab} tab
+   * @returns {MozTabbrowserTab[]} The tab, and the loaded ones that the split
+   *   view it is in unloads along with it.
+   */
+  #unloadedTogether(tab) {
+    if (!tab.group?.hasAttribute("split-view-group")) {
+      return [tab];
+    }
+    const others = tab.group.tabs
+      .flatMap(t => [t, t.glanceTab])
+      .filter(t => t && t != tab && t.linkedPanel);
+    return [tab, ...others];
   }
 
   #isIdle(tab) {
@@ -152,31 +164,50 @@ class nsZenIdleTabUnloader {
   }
 
   /**
+   * Saves the state the tabs are restored from, and looks for unsaved input.
+   *
+   * @param {MozTabbrowserTab[]} tabs
+   * @param {Tabbrowser} gBrowser
+   * @returns {Promise<boolean>} Whether they can be unloaded. Pages that don't
+   *   answer in time are taken to hold unsaved input.
+   */
+  async #prepareToUnload(tabs, gBrowser) {
+    const prepare = async tab => {
+      await gBrowser.prepareDiscardBrowser(tab);
+      return !(await this.#hasUnsavedInput(tab.linkedBrowser));
+    };
+    let timer;
+    const timeout = new Promise(resolve => {
+      timer = lazy.setTimeout(() => resolve([false]), PAGE_TIMEOUT_MS);
+    });
+    try {
+      const results = await Promise.race([
+        Promise.all(tabs.map(prepare)),
+        timeout,
+      ]);
+      return results.every(Boolean);
+    } catch {
+      return false;
+    } finally {
+      lazy.clearTimeout(timer);
+    }
+  }
+
+  /**
    * @param {MozBrowser} browser
-   * @returns {Promise<boolean>} Whether any frame holds unsaved input. A page
-   *   that can't answer is taken to have some.
+   * @returns {Promise<boolean>} Whether any frame holds unsaved input.
    */
   async #hasUnsavedInput(browser) {
     const contexts =
       browser.browsingContext?.getAllBrowsingContextsInSubtree() ?? [];
-    const queries = contexts
-      .filter(context => context.currentWindowGlobal)
-      .map(context =>
-        context.currentWindowGlobal.getActor("ZenTabUnload").hasUnsavedInput()
-      );
-    let timer;
-    const timeout = new Promise(resolve => {
-      timer = lazy.setTimeout(() => resolve([true]), INPUT_QUERY_TIMEOUT_MS);
-    });
-    try {
-      return (await Promise.race([Promise.all(queries), timeout])).includes(
-        true
-      );
-    } catch {
-      return true;
-    } finally {
-      lazy.clearTimeout(timer);
-    }
+    const answers = await Promise.all(
+      contexts
+        .filter(context => context.currentWindowGlobal)
+        .map(context =>
+          context.currentWindowGlobal.getActor("ZenTabUnload").hasUnsavedInput()
+        )
+    );
+    return answers.includes(true);
   }
 }
 

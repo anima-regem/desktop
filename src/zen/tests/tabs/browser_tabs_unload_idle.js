@@ -194,6 +194,99 @@ add_task(async function test_keeps_tab_with_unsaved_input_in_frame() {
   BrowserTestUtils.removeTab(tab);
 });
 
+add_task(async function test_keeps_tab_with_cleared_text() {
+  for (const html of [
+    "<div id=field contenteditable>a</div>",
+    `<textarea id=field></textarea><script>field.value = "a"</script>`,
+  ]) {
+    const tab = await openTab(html);
+    await typeInto(tab, "#field", ["KEY_End", "KEY_Backspace"]);
+    await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
+      const field = content.document.getElementById("field");
+      is(field.value ?? field.textContent.trim(), "", "The text was cleared");
+    });
+    await leaveTab(tab);
+    await ZenIdleTabUnloader.unloadIdleTabs();
+    ok(isLoaded(tab), "A tab where the user cleared a field stays loaded");
+    BrowserTestUtils.removeTab(tab);
+  }
+});
+
+add_task(async function test_keeps_tab_with_custom_editor() {
+  const tab = await openTab(`
+    <div id=field contenteditable></div>
+    <script>
+      field.addEventListener("beforeinput", event => {
+        event.preventDefault();
+        field.textContent += event.data;
+      });
+    </script>`);
+  await typeInto(tab, "#field");
+  await leaveTab(tab);
+  await ZenIdleTabUnloader.unloadIdleTabs();
+  ok(isLoaded(tab), "Text an editor inserted by itself keeps the tab loaded");
+  BrowserTestUtils.removeTab(tab);
+});
+
+add_task(async function test_keeps_tab_with_removed_field() {
+  const tab = await openTab("<form><input id=field></form>");
+  await typeInto(tab, "#field");
+  await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
+    content.document.getElementById("field").remove();
+    await new Promise(resolve => Cu.schedulePreciseGC(resolve));
+  });
+  await leaveTab(tab);
+  await ZenIdleTabUnloader.unloadIdleTabs();
+  ok(isLoaded(tab), "What was typed in a previous step keeps the tab loaded");
+  BrowserTestUtils.removeTab(tab);
+});
+
+add_task(async function test_split_view_is_unloaded_as_a_whole() {
+  const draft = await openTab("<textarea id=field></textarea>");
+  await typeInto(draft, "#field");
+  const other = await openTab();
+  gZenViewSplitter.splitTabs([draft, other], "grid");
+  await TestUtils.waitForCondition(
+    () => other.group?.hasAttribute("split-view-group"),
+    "The tabs are in a split view"
+  );
+  await leaveTab(other);
+  await leaveTab(draft);
+  await ZenIdleTabUnloader.unloadIdleTabs();
+  ok(isLoaded(draft), "The pane with unsaved input stays loaded");
+  ok(isLoaded(other), "So does the pane next to it");
+
+  await SpecialPowers.spawn(draft.linkedBrowser, [], () => {
+    content.document.getElementById("field").value = "";
+  });
+  await ZenIdleTabUnloader.unloadIdleTabs();
+  await TestUtils.waitForCondition(
+    () => !isLoaded(draft) && !isLoaded(other),
+    "Both are unloaded once neither holds input"
+  );
+  BrowserTestUtils.removeTab(other);
+  BrowserTestUtils.removeTab(draft);
+});
+
+add_task(async function test_unresponsive_tab_does_not_block_others() {
+  const hung = await openTab();
+  const other = await openTab();
+  await leaveTab(other);
+  await leaveTab(hung, 60);
+  const original = gBrowser.prepareDiscardBrowser;
+  gBrowser.prepareDiscardBrowser = tab =>
+    tab == hung ? new Promise(() => {}) : original.call(gBrowser, tab);
+  try {
+    await ZenIdleTabUnloader.unloadIdleTabs();
+  } finally {
+    gBrowser.prepareDiscardBrowser = original;
+  }
+  ok(isLoaded(hung), "A tab that doesn't answer stays loaded");
+  ok(!isLoaded(other), "The others are still unloaded");
+  BrowserTestUtils.removeTab(hung);
+  BrowserTestUtils.removeTab(other);
+});
+
 add_task(async function test_unloads_tab_with_nothing_to_lose() {
   const cases = [
     ["a value set by the page", "<input id=field value=default>", false],

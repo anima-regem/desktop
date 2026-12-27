@@ -76,6 +76,9 @@ let JSWINDOWACTORS = {
     child: {
       esModuleURI: "resource:///actors/ZenTabUnloadChild.sys.mjs",
       events: {
+        beforeinput: {
+          capture: true,
+        },
         input: {
           capture: true,
         },
